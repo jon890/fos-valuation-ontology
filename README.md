@@ -135,7 +135,7 @@ AI 가 올린 내용은 바로 반영되지 않아요.
 | `docs/` | 요구사항, 흐름, API 계약, 데이터 스키마, 배포, ADR |
 | `scripts/` | 배포, 백업, 복원, 설정 검사 |
 | `compose*.yml` | 운영(`compose.yml`), 개발(`compose.dev.yml`) |
-| `.github/workflows/` | GHCR 이미지 빌드, 테스트(`test.yml`) |
+| `.github/workflows/` | GHCR 이미지 빌드(`workbench-image.yml`, 플러그인 `plugin-image.yml`), 테스트(`test.yml`) |
 
 온톨로지는 첫 버전만 파일에 있어요.
 그 뒤의 버전은 DB 에 쌓이고 웹에서 고쳐요.
