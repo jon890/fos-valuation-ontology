@@ -113,6 +113,26 @@ action 은 commit SHA 로 고정하고 버전 주석을 단다.
 로컬에서 확인하려면 `docker buildx build --platform linux/amd64 .` 를 실행한다.
 홈서버에서는 `latest` 대신 `sha-<7자리>` 를 `WORKBENCH_IMAGE` 에 고정해 쓴다.
 
+### 플러그인 이미지
+
+홈서버의 Hermes 는 저장소 checkout 없이 `plugin/` 을 쓰려고 `ghcr.io/jon890/fos-valuation-ontology-plugin` 이미지에서 `/plugin/` 을 꺼낸다.
+`.github/workflows/plugin-image.yml` 이 `plugin/**` 를 바꾼 main push 와 main 의 수동 실행(`workflow_dispatch`)에서 이 이미지를 게시한다.
+같은 workflow 안에서 `test.yml` 의 검사를 모두 통과해야 게시한다.
+
+- 이미지는 `plugin.Dockerfile` 로 `plugin/` 디렉터리만 `FROM scratch` 위에 담는다. 실행 명령은 없다.
+- 태그 없이 digest 로 먼저 올리고, `actions/attest-build-provenance` 로 그 digest 에 출처 증명을 붙인다. 증명은 GitHub 의 증명 API 와 레지스트리에 함께 저장한다.
+- 증명을 붙인 뒤 40자리 commit SHA 태그를 단다. SHA 태그가 보이면 그 digest 에는 증명이 있다.
+- 파일 시각을 commit 시각으로 맞춰 같은 SHA 를 다시 게시하면 같은 digest 가 나온다. 다시 게시해도 실패하지 않는다.
+- 패키지는 저장소와 같이 public 이다.
+
+꺼내 쓰는 쪽은 증명을 먼저 확인한다.
+
+```bash
+gh attestation verify oci://ghcr.io/jon890/fos-valuation-ontology-plugin@<digest> --repo jon890/fos-valuation-ontology
+cid=$(docker create ghcr.io/jon890/fos-valuation-ontology-plugin@<digest> x)   # 실행 명령이 없어 아무 명령이나 준다. 실행하지 않는다
+docker cp "$cid:/plugin" ./plugin && docker rm "$cid"
+```
+
 운영 배포는 `scripts/deploy-prod.sh` 한 명령으로 한다. main 의 이미지 workflow 를 돌려 성공을 기다리고, 홈서버의 `scripts/deploy/host-deploy-service.sh financial-workbench`(fos-home-infra)로 배포한 뒤 공개 주소의 health 를 보고, 마지막에 아래 「배포 뒤 확인」 을 돈다.
 PR 을 머지 큐(`merge-with-finish.py`)로 머지하면 `.orch/config.json` 의 머지 뒤 명령이 이 스크립트를 부른다. 문서만 머지했으면 배포하지 않는다.
 
