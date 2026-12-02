@@ -1,0 +1,101 @@
+# 워크벤치 Hermes 플러그인(plugin/)을 GHCR 에 출처 증명을 달아 게시한다.
+# 홈서버는 저장소 checkout 없이 이 이미지에서 /plugin/ 을 꺼내 쓴다.
+# 태그 없이 digest 로 먼저 올리고, 출처 증명을 붙인 뒤 40자리 commit SHA 태그를 단다.
+# 그래서 SHA 태그가 보이면 그 digest 에는 증명이 있다. PR 에서는 게시하지 않는다.
+# action 은 commit SHA 로 고정한다.
+name: plugin-image
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'plugin/**'
+  # 첫 게시나 다시 게시할 때 main 에서 수동으로 돌린다
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: plugin-image
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/jon890/fos-valuation-ontology-plugin
+
+jobs:
+  # main push 의 테스트와 같은 검사를 이 workflow 안에서 돌린다. 모두 통과해야 게시한다.
+  tests:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/test.yml
+    permissions:
+      contents: read
+
+  publish:
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # 레지스트리 쓰기와 출처 증명 권한은 이 job 에만 준다
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # 파일 시각을 commit 시각으로 맞춰, 같은 SHA 를 다시 게시하면 같은 digest 가 나온다
+      - name: commit 시각 준비
+        run: echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
+
+      - name: Buildx 준비
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: GHCR 로그인
+        uses: docker/login-action@81c6f93d4bc991e510b342a00b419b3bb4efc5c6 # v4.7.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # buildx 의 자체 provenance 와 SBOM 을 끄면 digest 가 이미지 manifest 하나를 가리킨다. 출처 증명은 GitHub 이 붙인다.
+      - name: 이미지 게시(태그 없음)
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: plugin
+          file: plugin.Dockerfile
+          platforms: linux/amd64
+          provenance: false
+          sbom: false
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.title=가치투자 온톨로지 Hermes 플러그인
+            org.opencontainers.image.description=워크벤치 Hermes 플러그인(plugin/)만 담은 이미지. 실행 명령은 없다
+          outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true,rewrite-timestamp=true
+
+      # 증명은 GitHub 의 증명 API 와 레지스트리에 함께 저장한다
+      - name: 출처 증명
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true
+
+      # 같은 SHA 를 다시 게시하면 태그를 새 digest 로 옮긴다. 실패하지 않는다.
+      - name: SHA 태그 달기
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          # 원본이 하나면 기본값은 manifest list 로 감싸 digest 가 바뀐다. --prefer-index=false 로 원본 manifest 를 그대로 태그한다.
+          docker buildx imagetools create --prefer-index=false --tag "$IMAGE:$GITHUB_SHA" "$IMAGE@$DIGEST"
+          # 태그가 증명을 붙인 digest 를 그대로 가리키는지 확인한다
+          actual="sha256:$(docker buildx imagetools inspect --raw "$IMAGE:$GITHUB_SHA" | sha256sum | cut -d' ' -f1)"
+          if [ "$actual" != "$DIGEST" ]; then
+            echo "::error::$IMAGE:$GITHUB_SHA 가 $actual 를 가리킨다. 기대한 digest 는 $DIGEST 다"
+            exit 1
+          fi
+          echo "$IMAGE:$GITHUB_SHA -> $DIGEST" | tee -a "$GITHUB_STEP_SUMMARY"
