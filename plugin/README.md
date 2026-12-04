@@ -39,6 +39,9 @@ codex plugin add valuation-ontology@fos-valuation-ontology
 Claude Code 와 Codex 는 이 파일을 읽지 않고 `.mcp.json` 의 주소로 OAuth 로그인해 붙습니다.
 그래서 인증 헤더는 `.mcp.json` 이 아니라 이 파일에만 둡니다.
 원격 MCP 서버의 도구(`McpTools.kt`)를 더하거나 바꾸면 `assistant.json` 의 `tools` 도 같은 PR 에서 맞춥니다.
+앱의 연결 화면은 `.claude-plugin/plugin.json` 의 `version` 과 `CHANGELOG.md` 의 앞 항목을 보여 줍니다.
+플러그인 폴더의 파일을 바꾸면 두 `plugin.json` 의 `version` 을 함께 올리고 `CHANGELOG.md` 맨 위에 그 버전의 항목을 씁니다.
+항목 형식은 fos-assistant 의 `connectors/README.md` 에 있는 "버전과 바뀐 점" 절을 따릅니다.
 
 ## 연결 끊기
 

@@ -3,8 +3,10 @@
   "id": "valuation-ontology",
   "title": "금융 워크벤치",
   "description": "금융 온톨로지 워크벤치에 쌓은 투자 결정과 밸류에이션, 근거 문서와 주장, 내 공부 목록을 읽고, 토스증권 체결을 기록하며 해석은 제안으로 올립니다.",
-  "link": "https://github.com/jon890/fos-graphrag",
-  "link_kind": "project",
+  "link": "https://graph.fosworld.co.kr/",
+  "link_kind": "own",
+  "readme_url": "https://github.com/jon890/fos-valuation-ontology/blob/main/plugin/README.md",
+  "changelog_url": "https://github.com/jon890/fos-valuation-ontology/blob/main/plugin/CHANGELOG.md",
   "fields": [
     {
       "key": "token",
