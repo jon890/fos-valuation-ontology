@@ -25,5 +25,5 @@
 머지 큐를 쓰지 않고 머지했으면 그 스크립트를 직접 부른다. 배포 결과(이미지 실행 id, health)는 사용자에게 알린다.
 
 - API 를 다시 띄우면 로그인 세션이 사라져 사용자는 다시 로그인해야 한다. 배포한 뒤 알릴 때 함께 적는다.
-- 운영 데이터 백업은 `ssh homeserver 'cd /home/bifos/apps/fos-home-infra && scripts/db/backup-financial-workbench.sh'` 다. 데이터 구조를 바꾸는 배포 앞에서 받을지는 그 작업의 계획에서 정한다.
+- 운영 데이터 백업은 `ssh homeserver 'cd /home/bifos/apps/fos-home-infra && services/financial-workbench/scripts/backup-financial-workbench.sh'` 다. 데이터 구조를 바꾸는 배포 앞에서 받을지는 그 작업의 계획에서 정한다.
 - 운영 데이터는 지우지 않는다. 잘못 만든 것은 보관한다.
