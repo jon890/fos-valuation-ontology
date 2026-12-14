@@ -133,7 +133,7 @@ cid=$(docker create ghcr.io/jon890/fos-valuation-ontology-plugin@<digest> x)   #
 docker cp "$cid:/plugin" ./plugin && docker rm "$cid"
 ```
 
-운영 배포는 `scripts/deploy-prod.sh` 한 명령으로 한다. main 의 이미지 workflow 를 돌려 성공을 기다리고, 홈서버의 `scripts/deploy/host-deploy-service.sh financial-workbench`(fos-home-infra)로 배포한 뒤 공개 주소의 health 를 보고, 마지막에 아래 「배포 뒤 확인」 을 돈다.
+운영 배포는 `scripts/deploy-prod.sh` 한 명령으로 한다. main 의 이미지 workflow 를 돌려 성공을 기다리고, 홈서버의 `platform/deploy/scripts/host-deploy-service.sh financial-workbench`(fos-home-infra)로 배포한 뒤 공개 주소의 health 를 보고, 마지막에 아래 「배포 뒤 확인」 을 돈다.
 PR 을 머지 큐(`merge-with-finish.py`)로 머지하면 `.orch/config.json` 의 머지 뒤 명령이 이 스크립트를 부른다. 문서만 머지했으면 배포하지 않는다.
 
 ## 배포 뒤 확인

@@ -35,7 +35,7 @@ echo "deploy-prod: workflow 실행 $run_id 을 기다린다"
 gh run watch "$run_id" -R "$REPO" --exit-status > /dev/null
 
 echo "deploy-prod: 홈서버에 배포한다"
-ssh homeserver 'cd /home/bifos/apps/fos-home-infra && DOCKER_CONFIG=/home/bifos/.config/jenkins-deploy-docker docker pull -q ghcr.io/jon890/fos-valuation-ontology:latest && scripts/deploy/host-deploy-service.sh financial-workbench' \
+ssh homeserver 'cd /home/bifos/apps/fos-home-infra && DOCKER_CONFIG=/home/bifos/.config/jenkins-deploy-docker docker pull -q ghcr.io/jon890/fos-valuation-ontology:latest && platform/deploy/scripts/host-deploy-service.sh financial-workbench' \
   | grep -E '^(check_result|exit_code)='
 
 healthy=""
