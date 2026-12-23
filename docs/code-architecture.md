@@ -38,9 +38,9 @@ flowchart LR
 | 구성 | 버전 | 근거 |
 | --- | --- | --- |
 | JDK | 21 (Temurin) | Spring Boot 4.1 이 지원하는 LTS |
-| Spring Boot | 4.1.0 | `api/gradle/libs.versions.toml` |
-| Kotlin | 2.3.21 | Spring Boot 4.1.0 BOM 의 `kotlin.version` |
-| Neo4j Java Driver | 6.1.0 | Spring Boot 4.1.0 BOM 의 `neo4j-java-driver.version` |
+| Spring Boot | 4.1.4 | `api/gradle/libs.versions.toml` |
+| Kotlin | 2.3.21 | Spring Boot 4.1.4 BOM 의 `kotlin.version` |
+| Neo4j Java Driver | 6.1.0 | Spring Boot 4.1.4 BOM 의 `neo4j-java-driver.version` |
 | Neo4j 테스트 하네스(neo4j-harness) | 5.26.30 | 운영 이미지와 같은 패치. BOM 밖의 Gradle 설정 `neo4jHarness` |
 | 가짜 OIDC 공급자 라이브러리(mock-oauth2-server) | 3.0.1 | 개발 Compose 의 이미지와 같은 버전 |
 | MCP Java SDK(`io.modelcontextprotocol.sdk:mcp`) | 2.1.0 | 최신 GA. `mcp-core` 와 Jackson 3 모듈(`mcp-json-jackson3`)을 묶은 것이다. MCP `2025-11-25` 까지 말한다. 테스트의 MCP 클라이언트도 같은 jar 다 |
@@ -65,7 +65,7 @@ web 의 새 의존성은 나온 지 14일이 넘은 버전 가운데 가장 최�
 
 확인한 출처는 다음과 같다.
 
-- Spring Boot 4.1.0 이 관리하는 의존성 버전: https://docs.spring.io/spring-boot/appendix/dependency-versions/coordinates.html (로컬 Gradle 캐시의 `spring-boot-dependencies-4.1.0.pom` 과 대조)
+- Spring Boot 4.1.4 가 관리하는 의존성 버전: https://docs.spring.io/spring-boot/appendix/dependency-versions/coordinates.html (로컬 Gradle 캐시의 `spring-boot-dependencies-4.1.4.pom` 과 대조)
 - Spring Boot 4 의 Kotlin 최소 버전 2.2: https://docs.spring.io/spring-boot/system-requirements.html
 - Neo4j 드라이버와 서버 호환: https://neo4j.com/developer/kb/neo4j-supported-versions/ , https://neo4j.com/docs/java-manual/current/
 - Neo4j 5.26 LTS 지원 기간: https://neo4j.com/developer/kb/neo4j-supported-versions/
