@@ -34,8 +34,9 @@ class ClaimService(
     private val reader: KnowledgeReader,
 ) {
 
+    /** note 는 변경 이력의 메모다. 제안 승인이 「에이전트 제안을 승인했다」 를 넘긴다 */
     @Transactional(timeout = Limits.WRITE_TIMEOUT_SECONDS)
-    fun create(request: CreateClaimRequest, actorId: String): ClaimView {
+    fun create(request: CreateClaimRequest, actorId: String, note: String? = null): ClaimView {
         val ontology = holder.current()
         val predicate = requirePredicateAndDocuments(ontology, request)
         val ids = nodeIdsOf(request)
@@ -86,6 +87,7 @@ class ClaimService(
                     "objectId" to FieldChange(null, request.objectId),
                     "documentIds" to FieldChange(null, request.documentIds.distinct()),
                 ),
+                note,
             ),
         )
         return reader.claim(id)

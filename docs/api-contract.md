@@ -676,7 +676,7 @@ OAuth 로그인으로 연결한 앱(Claude Code, Codex 같은 MCP 클라이언�
 - 종류마다 승인에 필요한 역할(`requiredRole`)이 있다. 공유 지식을 바꾸는 `CREATE_NODE`, `CREATE_RELATIONSHIP`, `UPDATE_NODE`, `ARCHIVE_NODE`, `ARCHIVE_RELATIONSHIP`, `CREATE_CLAIM` 은 `EDITOR`, `ONTOLOGY_CHANGE` 는 `ADMIN`, 나머지는 `VIEWER` 다. 모자라면 `403 FORBIDDEN`(「편집 권한이 있어야 승인할 수 있습니다.」, 「관리자만 승인할 수 있습니다.」)이고 `lastError` 에 남기지 않는다. 거절은 모든 역할이 한다.
 - 승인은 「제안 내용」 의 종류별 실행을 한 트랜잭션에서 하고 상태를 `ACCEPTED` 로 바꾼다. 실행이 실패하면 그 오류(`400 ONTOLOGY_VIOLATION`, `404 NOT_FOUND`, `409 DUPLICATE`, `409 ARCHIVED` 등)로 답하고 아무것도 바꾸지 않는다. 제안은 `PENDING` 으로 남고 `lastError` 에 그 오류가 남는다.
 - 고친 `payload` 는 그 종류의 모양과 규칙으로 다시 검사한다. 종류는 바꿀 수 없다. `ONTOLOGY_CHANGE` 는 고쳐서 승인할 수 없다(`400 VALIDATION_FAILED`, `details.fieldErrors.payload`). 기준 버전을 바꿔 남의 저장을 덮어쓰지 않게 하려는 것이다.
-- 승인으로 만들거나 바꾼 노드, 관계, 주장, 온톨로지 버전은 지금처럼 변경 이력에 남는다. 작업자는 승인한 사람이고 `note` 는 「에이전트 제안을 승인했다」 다. 온톨로지 버전의 메모는 `payload.note` 가 있으면 그것이다. 제안 자체의 승인과 거절은 이력에 남지 않는다.
+- 승인으로 만들거나 바꾼 노드, 관계, 주장, 온톨로지 버전은 지금처럼 변경 이력에 남는다. 작업자는 승인한 사람이고 `note` 는 「에이전트 제안을 승인했다」 다. 온톨로지 버전의 메모는 `payload.note`, 보관의 메모는 `payload.reason` 이 있으면 그것이다. 제안 자체의 승인과 거절은 이력에 남지 않는다.
 - `ONTOLOGY_CHANGE` 를 승인한 응답에는 새 버전 번호의 `X-Ontology-Version` 헤더가 붙는다. 화면은 응답을 받은 뒤 온톨로지를 다시 읽는다.
 
 `ProposalView`

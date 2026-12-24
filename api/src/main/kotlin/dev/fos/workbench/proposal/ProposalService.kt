@@ -220,21 +220,21 @@ class ProposalService(
             Executed(result(emptyList(), emptyList(), emptyList(), saved.summary.version), saved.newRelationshipTypes)
         }
         is ProposalPayload.UpdateNode -> {
-            nodes.patch(payload.nodeId, PatchNodeRequest(payload.expectedRevision, payload.properties), ownerId)
+            nodes.patch(payload.nodeId, PatchNodeRequest(payload.expectedRevision, payload.properties), ownerId, NOTE)
             Executed(result(listOf(payload.nodeId), emptyList(), emptyList()))
         }
         is ProposalPayload.ArchiveNode -> {
-            nodes.archive(payload.nodeId, RevisionRequest(payload.expectedRevision, payload.reason), ownerId)
+            nodes.archive(payload.nodeId, RevisionRequest(payload.expectedRevision, payload.reason ?: NOTE), ownerId)
             Executed(result(listOf(payload.nodeId), emptyList(), emptyList()))
         }
         is ProposalPayload.ArchiveRelationship -> {
             // 제안에는 revision 이 없다. RelationshipService 가 잠근 뒤 이 값과 다시 비교한다
             val revision = (reader.relationshipProps(payload.relationshipId)["revision"] as Number).toLong()
-            relationships.archive(payload.relationshipId, RevisionRequest(revision, payload.reason), ownerId)
+            relationships.archive(payload.relationshipId, RevisionRequest(revision, payload.reason ?: NOTE), ownerId)
             Executed(result(emptyList(), listOf(payload.relationshipId), emptyList()))
         }
         is ProposalPayload.CreateClaim -> {
-            val claimId = claims.create(payload.toRequest(), ownerId).node.id
+            val claimId = claims.create(payload.toRequest(), ownerId, NOTE).node.id
             Executed(result(listOf(claimId), emptyList(), emptyList()))
         }
     }

@@ -58,8 +58,9 @@ class NodeService(
         return reader.node(id)
     }
 
+    /** note 는 [create] 와 같다 */
     @Transactional(timeout = Limits.WRITE_TIMEOUT_SECONDS)
-    fun patch(id: String, request: PatchNodeRequest, actorId: String): NodeView {
+    fun patch(id: String, request: PatchNodeRequest, actorId: String, note: String? = null): NodeView {
         val ontology = holder.current()
         val before = guard.lockNode(id)
         val type = before["type"] as String
@@ -80,7 +81,7 @@ class NodeService(
         recorder.record(
             ChangeEventDraft(
                 actorId, ChangeAction.UPDATE, id, TargetKind.NODE, type, ontology.labelOf(type, after),
-                (after["revision"] as Number).toLong(), diff(before, changes),
+                (after["revision"] as Number).toLong(), diff(before, changes), note,
             ),
         )
         return reader.node(id)

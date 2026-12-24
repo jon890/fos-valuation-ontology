@@ -8,6 +8,7 @@ import dev.fos.workbench.support.id
 import dev.fos.workbench.support.revision
 import dev.fos.workbench.web.ApiException
 import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import tools.jackson.databind.JsonNode
@@ -324,5 +325,43 @@ class InstanceProposalIntegrationTest : IntegrationTest() {
             assertThat(reread["requiredRole"].asString()).describedAs(proposalItem["kind"].toString()).isEqualTo("EDITOR")
         }
         assertThat(viewer.get("/api/nodes/${security.id}").body["node"]["archived"].asBoolean()).isFalse()
+    }
+
+    @Test
+    @DisplayName("이유 없이 올린 고치기, 보관, 주장 만들기 제안을 승인해도 변경 이력에 제안을 승인했다는 메모가 남는다")
+    fun acceptedInstanceProposalsKeepApprovalNote() {
+        val alice = loggedIn(ALICE)
+        val fixtures = Fixtures(alice)
+        val (_, owner, ownerId) = editor()
+        val updated = fixtures.company("메모 고칠 기업")
+        val archived = fixtures.company("메모 보관할 기업")
+        val issuer = fixtures.company("메모 발행 기업")
+        val security = fixtures.security("메모 발행 종목")
+        val issues = relationship(alice, "ISSUES", issuer.id, security.id)
+        val sector = fixtures.sector("메모 업종")
+        val document = fixtures.document("메모 근거")
+
+        fun acceptedResult(item: Map<String, Any?>): JsonNode {
+            val accepted = accept(owner, submitOne(ownerId, item).id)
+            assertThat(accepted.status).describedAs("${item["kind"]}: ${accepted.body}").isEqualTo(200)
+            return accepted.body["result"]
+        }
+        acceptedResult(
+            item("UPDATE_NODE", mapOf("nodeId" to updated.id, "expectedRevision" to updated.revision, "properties" to mapOf("name" to "메모 고침-${fixtures.suffix}"))),
+        )
+        acceptedResult(item("ARCHIVE_NODE", mapOf("nodeId" to archived.id, "expectedRevision" to archived.revision)))
+        acceptedResult(item("ARCHIVE_RELATIONSHIP", mapOf("relationshipId" to issues.id)))
+        val claimId = acceptedResult(item("CREATE_CLAIM", claimPayload(issuer.id, sector.id, listOf(document.id))))["nodeIds"].single().asString()
+
+        fun note(targetId: String, action: String): String? =
+            owner.get("/api/changes?targetId=$targetId").body["items"].toList().single { it["action"].asString() == action }["note"]
+                .takeUnless { it == null || it.isNull }?.asString()
+        val notes = mapOf(
+            "UPDATE_NODE" to note(updated.id, "UPDATE"),
+            "ARCHIVE_NODE" to note(archived.id, "ARCHIVE"),
+            "ARCHIVE_RELATIONSHIP" to note(issues.id, "ARCHIVE"),
+            "CREATE_CLAIM" to note(claimId, "CREATE"),
+        )
+        assertThat(notes).describedAs("제안 종류별 변경 이력의 메모").allSatisfy { _, note -> assertThat(note).isEqualTo("에이전트 제안을 승인했다") }
     }
 }
