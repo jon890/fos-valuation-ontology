@@ -1,12 +1,34 @@
 {
   "finish": {
-    "run": "run_9b1b8772b620",
+    "run": "run_e00498819c7f",
     "base_branch": "main",
     "specs_dir": ".orch/specs",
-    "board": "../fos-assistant/.omc/board.json"
+    "board": "../fos-home-infra/.orch/board.json"
   },
   "queue": {
     "method": "merge",
-    "docs_glob": ["**/*.md", "tasks/**"]
+    "docs_glob": [
+      "**/*.md",
+      "tasks/**"
+    ]
+  },
+  "knowledge": {
+    "public_remote": "https://github.com/jon890/fos-skills.git"
+  },
+  "adr": {
+    "dirs": {
+      "docs": "docs/adr"
+    }
+  },
+  "worker": {
+    "common": {
+      "remote_access": "홈서버는 `ssh homeserver` 로 붙는다. 읽기 조회만 하고 운영 상태를 바꾸지 않는다. 배포는 코디네이터가 머지 뒤에 한다.",
+      "verify_command": "`.orch/overlay.md` 의 「검증 명령」",
+      "format_command": "cd web && npm run typecheck",
+      "read_first": "`README.md` 의 「개발자용 안내」 와 `.orch/overlay.md`",
+      "commit_format": "`<type>(<범위>): <한국어 요약>`(예: `fix(image): ...`)",
+      "pr_format": "한국어 제목과 본문(무엇을 고치나, 바뀌는 동작, 검증)",
+      "design_dir": "docs/"
+    }
   }
 }
