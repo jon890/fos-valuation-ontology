@@ -154,7 +154,7 @@ class McpTools(
                 "UPDATE_NODE, ARCHIVE_NODE 의 expectedRevision 에는 get_node 가 준 node.revision 을 넣습니다. 그 사이 항목이 바뀌면 승인이 실패하니 다시 읽고 올립니다. " +
                 "UPDATE_NODE 의 글 속성은 덧붙지 않고 통째로 바뀝니다. 덧붙일 때는 get_node 로 읽은 글 전체에 새 글을 더해 넣습니다(lookup_security 의 reason, assumptions 는 500자에서 잘립니다). " +
                 "STUDY_NOTE 의 note 도 통째로 바뀌고 note 를 빼면 지워집니다. 수준만 바꿀 때도 앞의 메모를 넣고, 덧붙일 때는 새 글을 더해 넣습니다. 앞의 메모는 trace_node 첫 단계의 myKnowledge 에서 읽습니다(보관 항목은 읽을 수 없으니 덮어쓴다고 알립니다). " +
-                "UPDATE_NODE 와 STUDY_NOTE 를 올리기 전에는 list_my_proposals(status PENDING, size 50)를 마지막 쪽까지 보고, 같은 항목의 같은 kind 제안이 있으면 바꾸려던 값(level, 다른 속성 포함)까지 합쳐 올리고 앞 제안은 거절해 달라고 알립니다. 한 항목은 한 건에 모읍니다. " +
+                "UPDATE_NODE 와 STUDY_NOTE 를 올리기 전에는 list_my_proposals(status PENDING, size 50)를 마지막 쪽까지 봅니다. 같은 항목의 같은 kind 제안이 있으면 승인된 값보다 그 payload 의 값(level, 다른 속성 포함)을 바탕으로 이번에 말한 값을 반영해 한 건으로 올리고 앞 제안은 거절해 달라고 알립니다. kind 가 다른 제안은 그대로 둡니다. " +
                 "UPDATE_NODE, ARCHIVE_NODE, STUDY_NOTE 의 dedupeKey 에는 대상 id 와 함께 revision(있으면)과 내용을 구분하는 말을 넣습니다. " +
                 "결과가 existing 인데 올리려던 내용과 다르면 새로 올라간 것이 아니니 새 키로 다시 올립니다. " +
                 "ARCHIVE_RELATIONSHIP 의 relationshipId 는 get_node 의 relations[].relationshipId 입니다. 주장에 딸린 관계는 보관할 수 없습니다. " +
