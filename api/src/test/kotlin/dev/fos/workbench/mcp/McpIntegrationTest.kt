@@ -102,6 +102,26 @@ class McpIntegrationTest : IntegrationTest() {
     }
 
     @Test
+    fun `submit_proposals 설명에 고치기와 보관과 주장 만들기의 입력 모양과 주의할 점이 나온다`() {
+        val mcp = Mcp(this)
+        val tokens = mcp.connect(loggedIn(newUser(Role.VIEWER)), "READ_WRITE")
+        mcp.client(tokens.access).use { client ->
+            val description = client.listTools().tools().single { it.name() == "submit_proposals" }.description()
+            assertThat(description).contains(
+                "UPDATE_NODE 는 {nodeId, expectedRevision, properties(바꿀 속성만 1개 이상. null 은 지움)}",
+                "ARCHIVE_NODE 는 {nodeId, expectedRevision, reason(",
+                "ARCHIVE_RELATIONSHIP 은 {relationshipId, reason(",
+                "CREATE_CLAIM 은 {predicate, subjectId, objectId, documentIds, description, evidenceText, validFrom, validTo}",
+                "올리기 직전에 get_node 로 읽은 node.revision",
+                "글 속성은 덧붙지 않고 통째로 바뀝니다",
+                "앞 제안이 돌아오지 않습니다",
+                "REVISION_CONFLICT",
+                "Claim 은 UPDATE_NODE 로 고치지 않습니다",
+            )
+        }
+    }
+
+    @Test
     fun `get_connection 은 OAuth 연결과 연동 토큰을 가른다`() {
         val mcp = Mcp(this)
         val session = loggedIn(newUser(Role.EDITOR, name = "MCP주인"))
