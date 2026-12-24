@@ -1157,7 +1157,7 @@ OAuth 로그인으로 연결한 앱(Claude Code, Codex 같은 MCP 클라이언�
 | 쿼리 | 기본값 | 설명 |
 | --- | --- | --- |
 | `ticker` | 전체 | 대소문자를 무시하고 같은 것. 32자까지 |
-| `from`, `to` | 없음 | 오프셋이 붙은 ISO-8601 시각. `from` 이상, `to` 미만의 체결 시각이다. 형식이 틀리면 `400 VALIDATION_FAILED`(`details.fieldErrors.from`) |
+| `from`, `to` | 없음 | 오프셋이 붙은 ISO-8601 시각. `from` 이상, `to` 미만의 체결 시각이다. 초 아래 값도 비교에 쓴다. 형식이 틀리면 `400 VALIDATION_FAILED`(`details.fieldErrors.from`) |
 | `page`, `size` | 0, 20 | `size` 는 50까지 |
 
 #### `POST /api/v1/proposals`

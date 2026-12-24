@@ -21,4 +21,13 @@ object Timestamps {
     fun system(instant: Instant): String = SYSTEM.format(instant.truncatedTo(ChronoUnit.MICROS))
 
     fun user(instant: Instant): String = USER.format(instant.truncatedTo(ChronoUnit.SECONDS))
+
+    /**
+     * 초까지만 둔 시각과 비교할 경계. 초 아래가 있으면 다음 초로 올린다.
+     * 저장된 값은 초 단위라 `>=` 와 `<` 모두 올린 경계와 비교한 결과가 원래 경계와 비교한 결과와 같다.
+     */
+    fun userBound(instant: Instant): String {
+        val seconds = instant.truncatedTo(ChronoUnit.SECONDS)
+        return USER.format(if (seconds == instant) seconds else seconds.plusSeconds(1))
+    }
 }
