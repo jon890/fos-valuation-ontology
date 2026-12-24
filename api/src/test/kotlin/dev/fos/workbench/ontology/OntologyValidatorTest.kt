@@ -4,7 +4,9 @@ import dev.fos.workbench.web.OntologyViolationException
 import dev.fos.workbench.web.ValidationFailedException
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
+import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import java.math.BigInteger
 
 class OntologyValidatorTest {
 
@@ -102,6 +104,47 @@ class OntologyValidatorTest {
             validator.validateCreate("Person", mapOf("name" to "x", "birthYear" to 999))
         }
         assertThat(fieldErrors(e)).containsKey("birthYear")
+    }
+
+    @Test
+    @DisplayName("64비트를 넘는 정수는 상위 비트를 잘라 다른 값으로 바꾸지 않고 거절한다")
+    fun rejectsIntegerBeyondLongRange() {
+        val wrapsTo1980 = BigInteger.TWO.pow(64) + BigInteger.valueOf(1980)
+
+        val e = org.junit.jupiter.api.assertThrows<ValidationFailedException> {
+            validator.validateCreate("Person", mapOf("name" to "x", "birthYear" to wrapsTo1980))
+        }
+
+        assertThat(fieldErrors(e)).containsKey("birthYear")
+        assertThat(validator.validateCreate("Person", mapOf("name" to "x", "birthYear" to 1980))).containsEntry("birthYear", 1980L)
+    }
+
+    @Test
+    @DisplayName("범위 제한이 없는 정수 속성도 64비트 경계 안은 그대로 받고 바로 밖은 거절한다")
+    fun integerBoundaryIsExactWithoutRange() {
+        val yaml = """
+            schemaVersion: "9"
+            nodeTypes:
+              Company:
+                description: x
+                labelProperty: name
+                properties:
+                  name: { type: string, required: true }
+                  size: { type: integer }
+            relationshipTypes: {}
+            claimRelationships: {}
+            claimPredicates: {}
+        """.trimIndent()
+        val unbounded = OntologyValidator(OntologyHolder.fixed(OntologyLoader.load(yaml.byteInputStream())))
+        val limit = BigInteger.TWO.pow(63)
+        fun create(size: Number) = unbounded.validateCreate("Company", mapOf("name" to "x", "size" to size))
+
+        assertThat(create(limit - BigInteger.ONE)).containsEntry("size", Long.MAX_VALUE)
+        assertThat(create(limit.negate())).containsEntry("size", Long.MIN_VALUE)
+        assertThat(create(1980.0)).containsEntry("size", 1980L)
+        listOf(limit, limit.negate() - BigInteger.ONE, 1e30, 1.5).forEach { size ->
+            assertThatThrownBy { create(size) }.describedAs("$size").isInstanceOf(ValidationFailedException::class.java)
+        }
     }
 
     @Suppress("UNCHECKED_CAST")

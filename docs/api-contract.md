@@ -676,7 +676,7 @@ OAuth 로그인으로 연결한 앱(Claude Code, Codex 같은 MCP 클라이언�
 - 종류마다 승인에 필요한 역할(`requiredRole`)이 있다. 공유 지식을 바꾸는 `CREATE_NODE`, `CREATE_RELATIONSHIP`, `UPDATE_NODE`, `ARCHIVE_NODE`, `ARCHIVE_RELATIONSHIP`, `CREATE_CLAIM` 은 `EDITOR`, `ONTOLOGY_CHANGE` 는 `ADMIN`, 나머지는 `VIEWER` 다. 모자라면 `403 FORBIDDEN`(「편집 권한이 있어야 승인할 수 있습니다.」, 「관리자만 승인할 수 있습니다.」)이고 `lastError` 에 남기지 않는다. 거절은 모든 역할이 한다.
 - 승인은 「제안 내용」 의 종류별 실행을 한 트랜잭션에서 하고 상태를 `ACCEPTED` 로 바꾼다. 실행이 실패하면 그 오류(`400 ONTOLOGY_VIOLATION`, `404 NOT_FOUND`, `409 DUPLICATE`, `409 ARCHIVED` 등)로 답하고 아무것도 바꾸지 않는다. 제안은 `PENDING` 으로 남고 `lastError` 에 그 오류가 남는다.
 - 고친 `payload` 는 그 종류의 모양과 규칙으로 다시 검사한다. 종류는 바꿀 수 없다. `ONTOLOGY_CHANGE` 는 고쳐서 승인할 수 없다(`400 VALIDATION_FAILED`, `details.fieldErrors.payload`). 기준 버전을 바꿔 남의 저장을 덮어쓰지 않게 하려는 것이다.
-- 승인으로 만들거나 바꾼 노드, 관계, 주장, 온톨로지 버전은 지금처럼 변경 이력에 남는다. 작업자는 승인한 사람이고 `note` 는 「에이전트 제안을 승인했다」 다. 온톨로지 버전의 메모는 `payload.note` 가 있으면 그것이다. 제안 자체의 승인과 거절은 이력에 남지 않는다.
+- 승인으로 만들거나 바꾼 노드, 관계, 주장, 온톨로지 버전은 지금처럼 변경 이력에 남는다. 작업자는 승인한 사람이고 `note` 는 「에이전트 제안을 승인했다」 다. 온톨로지 버전의 메모는 `payload.note`, 보관의 메모는 `payload.reason` 이 있으면 그것이다. 제안 자체의 승인과 거절은 이력에 남지 않는다.
 - `ONTOLOGY_CHANGE` 를 승인한 응답에는 새 버전 번호의 `X-Ontology-Version` 헤더가 붙는다. 화면은 응답을 받은 뒤 온톨로지를 다시 읽는다.
 
 `ProposalView`
@@ -733,7 +733,7 @@ OAuth 로그인으로 연결한 앱(Claude Code, Codex 같은 MCP 클라이언�
 | `CREATE_CLAIM` | `{"predicate", "subjectId", "objectId", "documentIds", "description", "evidenceText", "validFrom", "validTo"}` | `POST /api/claims` 와 같이 만든다. `authoringMethod` 는 `AI` 다 |
 | `ONTOLOGY_CHANGE` | `{"baseVersion", "yaml", "note"}` 또는 `{"baseVersion", "definition", "note"}` | `POST /api/ontology/versions` 와 같이 새 버전을 저장한다. 저장하는 정의는 올릴 때 정규화한 `yaml` 이다 |
 
-- `CREATE_NODE`: `type` 과 `properties` 는 `POST /api/nodes` 의 규칙(온톨로지 검증, `managedBy` 가 있는 타입 거절, 같은 시장과 종목 코드의 Security 거절)과 같다. `links` 는 선택이고 10개까지다. 항목은 `{"type", "fromId"}` 나 `{"type", "toId"}` 하나다. `fromId` 를 주면 그 노드에서 새 노드로, `toId` 를 주면 새 노드에서 그 노드로 잇는다. 둘 다 주거나 둘 다 없으면 `400 VALIDATION_FAILED` 다. `tradeIds` 는 선택이고 50개까지이며 `type` 이 `Decision` 일 때만 받는다.
+- `CREATE_NODE`: `type` 과 `properties` 는 `POST /api/nodes` 의 규칙(온톨로지 검증, `managedBy` 가 있는 타입 거절, 같은 시장과 종목 코드의 Security 거절)과 같다. `links` 는 선택이고 10개까지다. 항목은 `{"type", "fromId"}` 나 `{"type", "toId"}` 하나다. `fromId` 를 주면 그 노드에서 새 노드로, `toId` 를 주면 새 노드에서 그 노드로 잇는다. 둘 다 주거나 둘 다 없으면 `400 VALIDATION_FAILED`, 같은 항목이 두 번 있으면 `409 DUPLICATE` 다. `tradeIds` 는 선택이고 50개까지이며 `type` 이 `Decision` 일 때만 받는다.
 - `CREATE_RELATIONSHIP`: 관계 API 의 규칙(온톨로지의 관계 종류와 양 끝 타입, 보관된 끝 거절, 같은 활성 관계 거절)과 같다.
 - `LINK_TRADE_DECISION`: `tradeIds` 는 1개 이상 50개 이하의 내 체결이다. `decisionId` 는 타입이 `Decision` 인 보관되지 않은 노드다. 타입이 다르면 `400 ONTOLOGY_VIOLATION`(`details.rule = "decision-type"`), 보관됐으면 `409 ARCHIVED` 다.
 - `STUDY_NOTE`: `level` 은 `KNOWN`, `UNSURE`, `LEARNING`, `note` 는 1000자까지다. 「내 이해 표시」 와 같다.
@@ -1126,7 +1126,7 @@ OAuth 로그인으로 연결한 앱(Claude Code, Codex 같은 MCP 클라이언�
 
 - 이 표 밖의 필드(계좌 번호 등)가 있으면 `400 VALIDATION_FAILED` 다. 계좌 정보는 보내지 않는다.
 - 저장할 때 `market` 과 `ticker` 로 「종목 찾기」 와 같은 규칙으로 보관되지 않은 종목을 찾아 잇는다. 여럿이면 먼저 만든 것이다. 없으면 잇지 않고 저장하고 `security` 가 `null` 이다. 종목을 만들고 싶으면 `CREATE_NODE` 제안을 올린다. 같은 체결을 다시 보내면 그때 다시 찾는다.
-- 이미 있는 체결은 저장된 값을 고치지 않는다. 보낸 값이 달라도 저장된 값을 돌려준다.
+- 이미 있는 체결은 저장된 값을 고치지 않는다. 보낸 값이 달라도 저장된 값을 돌려주고, 종목도 저장된 `market` 과 `ticker` 로 찾는다.
 
 `V1TradeResult`
 
@@ -1157,7 +1157,7 @@ OAuth 로그인으로 연결한 앱(Claude Code, Codex 같은 MCP 클라이언�
 | 쿼리 | 기본값 | 설명 |
 | --- | --- | --- |
 | `ticker` | 전체 | 대소문자를 무시하고 같은 것. 32자까지 |
-| `from`, `to` | 없음 | 오프셋이 붙은 ISO-8601 시각. `from` 이상, `to` 미만의 체결 시각이다. 형식이 틀리면 `400 VALIDATION_FAILED`(`details.fieldErrors.from`) |
+| `from`, `to` | 없음 | 오프셋이 붙은 ISO-8601 시각. `from` 이상, `to` 미만의 체결 시각이다. 초 아래 값도 비교에 쓴다. 형식이 틀리면 `400 VALIDATION_FAILED`(`details.fieldErrors.from`) |
 | `page`, `size` | 0, 20 | `size` 는 50까지 |
 
 #### `POST /api/v1/proposals`

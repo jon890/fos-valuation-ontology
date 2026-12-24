@@ -20,6 +20,9 @@ data class TradeFilter(
     val to: String? = null,
 )
 
+/** [TradeRepository.merge] 의 결과. market, ticker 는 보낸 값이 아니라 저장된 값이다 */
+data class MergedTrade(val id: String, val created: Boolean, val market: String, val ticker: String)
+
 /**
  * `(:User)-[:OWNS]->(:Trade)`. 주인 조건은 이 저장소 한 곳에만 있다(docs/adr/013-owner-trades-and-agent-proposals.md).
  * 모든 쿼리는 주인 사용자 노드에서 `OWNS` 로 체결을 찾는다. `ownerId` 속성만으로 찾지 않는다.
@@ -38,7 +41,7 @@ class TradeRepository(private val client: Neo4jClient, private val holder: Ontol
     }
 
     /** MERGE 로 하나 만들거나 찾는다. created 가 true 면 새로 만들었다. 이미 있으면 저장된 값을 고치지 않는다 */
-    fun merge(ownerId: String, input: TradeInput, tokenId: String?, createdVia: String): Pair<String, Boolean> {
+    fun merge(ownerId: String, input: TradeInput, tokenId: String?, createdVia: String): MergedTrade {
         val props = buildMap<String, Any> {
             put("id", UUID.randomUUID().toString())
             put("side", input.side)
@@ -63,11 +66,11 @@ class TradeRepository(private val client: Neo4jClient, private val holder: Ontol
             MERGE (u)-[:OWNS]->(t)
             WITH t, coalesce(t._new, false) AS created
             REMOVE t._new
-            RETURN t.id AS id, created
+            RETURN t.id AS id, created, t.market AS market, t.ticker AS ticker
             """,
         ).bindAll(params("ownerId" to ownerId, "broker" to input.broker, "externalId" to input.externalId, "props" to props))
             .fetch().one().orElseThrow { IllegalStateException("체결을 저장하지 못했습니다: 사용자 $ownerId") }
-        return row["id"] as String to (row["created"] as Boolean)
+        return MergedTrade(row["id"] as String, row["created"] as Boolean, row["market"] as String, row["ticker"] as String)
     }
 
     /** 종목이 아직 없으면 markets 와 ticker 로 보관되지 않은 종목을 만든 순서로 하나 찾아 `OF_SECURITY` 를 만든다. 없으면 잇지 않는다 */

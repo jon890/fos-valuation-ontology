@@ -7,6 +7,7 @@ import dev.fos.workbench.support.IntegrationTest
 import dev.fos.workbench.support.id
 import dev.fos.workbench.support.race
 import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import tools.jackson.databind.JsonNode
 import java.net.URLEncoder
@@ -323,5 +324,15 @@ class AgentWriteIntegrationTest : IntegrationTest() {
         val foreign = postProposals(alice, linkProposal(listOf(bobTradeId), decisionId))
         assertThat(foreign.status).describedAs(foreign.body.toString()).isEqualTo(404)
         assertThat(foreign.code).isEqualTo("NOT_FOUND")
+    }
+
+    @Test
+    @DisplayName("체결 목록의 from, to 에 초 아래 값이 있어도 to 앞의 체결은 나오고 from 앞의 체결은 빠진다")
+    fun tradeFilterKeepsSubSecondBounds() {
+        val token = issue(loggedIn(newUser(Role.VIEWER)), "READ_WRITE")
+        ok(postTrades(token, trade("last-second", uniqueTicker(), executedAt = "2026-10-05T23:59:59Z")), "저장")
+
+        assertThat(tradeIds(token, "to=${enc("2026-10-05T23:59:59.999Z")}")).describedAs("23:59:59 는 23:59:59.999 보다 앞이다").containsExactly("last-second")
+        assertThat(tradeIds(token, "from=${enc("2026-10-05T23:59:59.999Z")}")).describedAs("23:59:59 는 23:59:59.999 이후가 아니다").isEmpty()
     }
 }

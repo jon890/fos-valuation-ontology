@@ -53,11 +53,11 @@ object V1Inputs {
         return TradeFilter(ticker = tickerFilter, from = fromFilter, to = toFilter)
     }
 
-    /** 오프셋이 붙은 ISO-8601 시각을 저장 형식(UTC 초)으로 바꾼다. 틀리면 [errors] 에 남기고 null 이다 */
+    /** 오프셋이 붙은 ISO-8601 시각을 저장된 체결 시각(UTC 초)과 비교할 경계로 바꾼다. 틀리면 [errors] 에 남기고 null 이다 */
     private fun instant(value: String?, field: String, errors: MutableMap<String, String>): String? {
         val text = value?.trim()?.takeIf { it.isNotEmpty() } ?: return null
         return try {
-            Timestamps.user(OffsetDateTime.parse(text).toInstant())
+            Timestamps.userBound(OffsetDateTime.parse(text).toInstant())
         } catch (_: DateTimeParseException) {
             errors[field] = "오프셋이 붙은 ISO-8601 시각이어야 합니다."
             null

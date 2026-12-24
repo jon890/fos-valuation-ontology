@@ -11,6 +11,7 @@ import dev.fos.workbench.support.race
 import dev.fos.workbench.trade.TradeService
 import dev.fos.workbench.web.ApiException
 import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import tools.jackson.databind.JsonNode
@@ -536,5 +537,28 @@ class ProposalIntegrationTest : IntegrationTest() {
         ).bind(ownerId).to("id").run()
 
         assertThat(count("MATCH (p:Proposal {ownerId: \$id}) RETURN count(p) AS n", "id" to ownerId)).isZero()
+    }
+
+    @Test
+    @DisplayName("같은 관계를 두 번 적은 항목 만들기 제안은 승인할 때까지 기다리지 않고 올릴 때 DUPLICATE 로 거절한다")
+    fun createNodeWithRepeatedLinkIsRejectedOnSubmit() {
+        val fixtures = Fixtures(loggedIn(ALICE))
+        val ownerId = userId(newUser(Role.EDITOR))
+        val security = fixtures.security("중복 관계 종목")
+        val link = mapOf("type" to "HAS_DECISION", "fromId" to security.id)
+
+        val duplicate = failure {
+            submitOne(
+                ownerId,
+                item(
+                    "CREATE_NODE",
+                    mapOf("type" to "Decision", "properties" to mapOf("title" to "중복 관계 결정-${fixtures.suffix}", "action" to "BUY"), "links" to listOf(link, link)),
+                ),
+            )
+        }
+
+        assertThat(duplicate.status.value()).isEqualTo(409)
+        assertThat(duplicate.code).isEqualTo("DUPLICATE")
+        assertThat(duplicate.details["index"]).isEqualTo(0)
     }
 }

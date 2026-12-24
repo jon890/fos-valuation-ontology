@@ -4,6 +4,7 @@ import dev.fos.workbench.config.Timestamps
 import dev.fos.workbench.web.OntologyViolationException
 import dev.fos.workbench.web.ValidationFailedException
 import org.springframework.stereotype.Component
+import java.math.BigInteger
 import java.net.URI
 import java.time.Instant
 import java.time.LocalDate
@@ -69,7 +70,7 @@ class OntologyValidator(private val holder: OntologyHolder) {
             PropertyType.DATE -> (raw as? String)?.let { parseOrNull { LocalDate.parse(it.trim()).toString() } }
             PropertyType.DATETIME -> (raw as? String)?.let { parseOrNull { Timestamps.user(parseInstant(it.trim())) } }
             PropertyType.NUMBER -> (raw as? Number)?.toDouble()?.takeIf { it.isFinite() }
-            PropertyType.INTEGER -> (raw as? Number)?.takeIf { it.toDouble() % 1.0 == 0.0 }?.toLong()
+            PropertyType.INTEGER -> (raw as? Number)?.let(::exactLong)
             PropertyType.BOOLEAN -> raw as? Boolean
         }
         if (value == null) {
@@ -88,6 +89,14 @@ class OntologyValidator(private val holder: OntologyHolder) {
             }
         }
         return value
+    }
+
+    /** 소수부가 없고 64비트에 들어가는 값만 받는다. 넘는 값은 `toLong()` 이 다른 수로 바꾼다 */
+    private fun exactLong(raw: Number): Long? = when (raw) {
+        is Long, is Int, is Short, is Byte -> raw.toLong()
+        // Double 로 바꾸면 경계 근처의 값이 2^63 으로 반올림돼 비트 수로 본다
+        is BigInteger -> raw.takeIf { it.bitLength() < Long.SIZE_BITS }?.toLong()
+        else -> raw.toDouble().takeIf { it % 1.0 == 0.0 && it >= -LONG_BOUND && it < LONG_BOUND }?.let { raw.toLong() }
     }
 
     private fun typeMessage(p: PropertyDef): String = when (p.type) {
@@ -114,4 +123,9 @@ class OntologyValidator(private val holder: OntologyHolder) {
         val uri = URI(s)
         (uri.scheme == "http" || uri.scheme == "https") && !uri.host.isNullOrBlank()
     }.getOrDefault(false)
+
+    private companion object {
+        /** 2^63. Double 로 정확히 나타낼 수 있다 */
+        const val LONG_BOUND = 9.223372036854775807E18
+    }
 }
