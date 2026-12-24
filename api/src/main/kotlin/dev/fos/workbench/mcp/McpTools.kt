@@ -153,7 +153,8 @@ class McpTools(
                 "ONTOLOGY_CHANGE 는 {baseVersion, yaml, note} 입니다. " +
                 "UPDATE_NODE, ARCHIVE_NODE 의 expectedRevision 에는 get_node 가 준 node.revision 을 넣습니다. 그 사이 항목이 바뀌면 승인이 실패하니 다시 읽고 올립니다. " +
                 "UPDATE_NODE 의 글 속성은 덧붙지 않고 통째로 바뀝니다. 덧붙일 때는 get_node 로 읽은 글 전체에 새 글을 더해 넣습니다(lookup_security 의 reason, assumptions 는 500자에서 잘립니다). " +
-                "STUDY_NOTE 의 note 도 통째로 바뀝니다. 덧붙일 때는 list_my_knowledge 로 읽은 메모에 새 글을 더해 넣습니다. " +
+                "STUDY_NOTE 의 note 도 통째로 바뀌고 note 를 빼면 지워집니다. 수준만 바꿀 때도 list_my_knowledge 로 읽은 메모를 넣고, 덧붙일 때는 새 글을 더해 넣습니다. " +
+                "덧붙이기 전에 list_my_proposals(status PENDING)에 같은 항목의 제안이 있으면 그 글도 합쳐 올리고 앞 제안은 거절해 달라고 알립니다. 한 항목의 속성은 한 건에 모읍니다. " +
                 "UPDATE_NODE, ARCHIVE_NODE, STUDY_NOTE 의 dedupeKey 에는 대상 id 와 함께 revision(있으면)과 내용을 구분하는 말을 넣습니다. " +
                 "결과가 existing 인데 올리려던 내용과 다르면 새로 올라간 것이 아니니 새 키로 다시 올립니다. " +
                 "ARCHIVE_RELATIONSHIP 의 relationshipId 는 get_node 의 relations[].relationshipId 입니다. 주장에 딸린 관계는 보관할 수 없습니다. " +
@@ -341,7 +342,7 @@ class McpTools(
                     "urls" to strings("근거 주소(http, https). 10개까지입니다"),
                 ),
             ),
-            "dedupeKey" to string("같은 해석이면 늘 같은 값이 되게 kind 와 대상 id 로 만든 키. 고치기, 보관, 공부 메모는 내용을 구분하는 말도 넣습니다. 100자까지입니다. 다시 올릴 수 있는 제안에는 붙입니다"),
+            "dedupeKey" to string("같은 해석이면 늘 같은 값이 되게 kind 와 대상 id 로 만든 키. 고치기, 보관, 공부 메모는 revision(있으면)과 내용을 구분하는 말도 넣습니다. 100자까지입니다. 다시 올릴 수 있는 제안에는 붙입니다"),
             required = listOf("kind", "payload", "rationale"),
         )
     }
