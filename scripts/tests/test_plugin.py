@@ -12,6 +12,8 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 REPO = Path(__file__).resolve().parents[2]
+# 비서는 설명이 이보다 긴 도구를 플러그인 목록에서 통째로 뺀다
+TOOL_DESCRIPTION_MAX = 2000
 TOOL_NAME = re.compile(r"`((?:get|search|trace|lookup|list|record|submit|propose)_[a-z_]+)`")
 
 
@@ -87,6 +89,12 @@ def check(repo):
             errors.append(f"skills/{d}: 머리말 description 이 비었다")
         for name in sorted(set(TOOL_NAME.findall(text)) - tools):
             errors.append(f"skills/{d}: 도구 표에 없는 도구 이름 {name}")
+
+    assistant = load_json(plugin / "assistant.json", errors)
+    for name, tool in (assistant or {}).get("tools", {}).items():
+        length = len(tool.get("description", ""))
+        if length > TOOL_DESCRIPTION_MAX:
+            errors.append(f"assistant.json {name}: 설명이 {length}자로 상한 {TOOL_DESCRIPTION_MAX}자를 넘는다")
 
     mcp = load_json(plugin / ".mcp.json", errors)
     health = re.search(r"^HEALTH_URL=(\S+)", (REPO / "scripts/deploy-prod.sh").read_text(encoding="utf-8"), re.M)
