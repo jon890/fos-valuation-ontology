@@ -119,6 +119,34 @@ class OntologyValidatorTest {
         assertThat(validator.validateCreate("Person", mapOf("name" to "x", "birthYear" to 1980))).containsEntry("birthYear", 1980L)
     }
 
+    @Test
+    @DisplayName("범위 제한이 없는 정수 속성도 64비트 경계 안은 그대로 받고 바로 밖은 거절한다")
+    fun integerBoundaryIsExactWithoutRange() {
+        val yaml = """
+            schemaVersion: "9"
+            nodeTypes:
+              Company:
+                description: x
+                labelProperty: name
+                properties:
+                  name: { type: string, required: true }
+                  size: { type: integer }
+            relationshipTypes: {}
+            claimRelationships: {}
+            claimPredicates: {}
+        """.trimIndent()
+        val unbounded = OntologyValidator(OntologyHolder.fixed(OntologyLoader.load(yaml.byteInputStream())))
+        val limit = BigInteger.TWO.pow(63)
+        fun create(size: Number) = unbounded.validateCreate("Company", mapOf("name" to "x", "size" to size))
+
+        assertThat(create(limit - BigInteger.ONE)).containsEntry("size", Long.MAX_VALUE)
+        assertThat(create(limit.negate())).containsEntry("size", Long.MIN_VALUE)
+        assertThat(create(1980.0)).containsEntry("size", 1980L)
+        listOf(limit, limit.negate() - BigInteger.ONE, 1e30, 1.5).forEach { size ->
+            assertThatThrownBy { create(size) }.describedAs("$size").isInstanceOf(ValidationFailedException::class.java)
+        }
+    }
+
     @Suppress("UNCHECKED_CAST")
     private fun fieldErrors(e: ValidationFailedException) = e.details["fieldErrors"] as Map<String, String>
 }

@@ -4,6 +4,7 @@ import dev.fos.workbench.config.Timestamps
 import dev.fos.workbench.web.OntologyViolationException
 import dev.fos.workbench.web.ValidationFailedException
 import org.springframework.stereotype.Component
+import java.math.BigInteger
 import java.net.URI
 import java.time.Instant
 import java.time.LocalDate
@@ -93,6 +94,8 @@ class OntologyValidator(private val holder: OntologyHolder) {
     /** 소수부가 없고 64비트에 들어가는 값만 받는다. 넘는 값은 `toLong()` 이 다른 수로 바꾼다 */
     private fun exactLong(raw: Number): Long? = when (raw) {
         is Long, is Int, is Short, is Byte -> raw.toLong()
+        // Double 로 바꾸면 경계 근처의 값이 2^63 으로 반올림돼 비트 수로 본다
+        is BigInteger -> raw.takeIf { it.bitLength() < Long.SIZE_BITS }?.toLong()
         else -> raw.toDouble().takeIf { it % 1.0 == 0.0 && it >= -LONG_BOUND && it < LONG_BOUND }?.let { raw.toLong() }
     }
 
