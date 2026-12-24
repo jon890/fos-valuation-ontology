@@ -30,6 +30,7 @@ description: 가치투자 온톨로지에 항목 만들기, 항목 고치기, �
 
 - 항목 고치기와 보관: 읽은 `node.revision` 을 `expectedRevision` 으로 씁니다.
 - 관계 보관: 읽은 관계의 `relationshipId` 를 씁니다.
+- 글 속성은 덧붙지 않고 통째로 바뀝니다. 덧붙일 때는 `get_node` 로 읽은 글 전체에 새 글을 더해 넣습니다.
 
 올린 뒤 `REVISION_CONFLICT` 가 오면 그사이 항목이 바뀐 것입니다. 다시 읽고 새로 올립니다.
 

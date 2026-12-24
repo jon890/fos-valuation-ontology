@@ -152,6 +152,8 @@ class McpTools(
                 "CREATE_CLAIM 은 {predicate, subjectId, objectId, documentIds, description, evidenceText, validFrom, validTo}, " +
                 "ONTOLOGY_CHANGE 는 {baseVersion, yaml, note} 입니다. " +
                 "UPDATE_NODE, ARCHIVE_NODE 의 expectedRevision 에는 get_node 가 준 node.revision 을 넣습니다. 그 사이 항목이 바뀌면 승인이 실패하니 다시 읽고 올립니다. " +
+                "UPDATE_NODE 의 글 속성은 덧붙지 않고 통째로 바뀝니다. 덧붙일 때는 get_node 로 읽은 글 전체에 새 글을 더해 넣습니다(lookup_security 의 reason 은 500자에서 잘립니다). " +
+                "UPDATE_NODE 의 dedupeKey 에는 expectedRevision 도 넣습니다. 대상 id 만 쓰면 앞 제안이 돌아오고 새로 올라가지 않습니다. " +
                 "ARCHIVE_RELATIONSHIP 의 relationshipId 는 get_node 의 relations[].relationshipId 입니다. 주장에 딸린 관계는 보관할 수 없습니다. " +
                 "CREATE_CLAIM 의 documentIds 에는 근거 문서(Document) id 가 하나 이상(20개까지) 있어야 합니다. Claim 은 UPDATE_NODE 로 고치지 않습니다. " +
                 "온톨로지 정의 전체를 보내는 ONTOLOGY_CHANGE 는 propose_ontology_change 가 더 맞습니다. " +
