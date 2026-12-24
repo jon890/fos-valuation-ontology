@@ -4,7 +4,9 @@ import dev.fos.workbench.web.OntologyViolationException
 import dev.fos.workbench.web.ValidationFailedException
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
+import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
+import java.math.BigInteger
 
 class OntologyValidatorTest {
 
@@ -102,6 +104,19 @@ class OntologyValidatorTest {
             validator.validateCreate("Person", mapOf("name" to "x", "birthYear" to 999))
         }
         assertThat(fieldErrors(e)).containsKey("birthYear")
+    }
+
+    @Test
+    @DisplayName("64비트를 넘는 정수는 상위 비트를 잘라 다른 값으로 바꾸지 않고 거절한다")
+    fun rejectsIntegerBeyondLongRange() {
+        val wrapsTo1980 = BigInteger.TWO.pow(64) + BigInteger.valueOf(1980)
+
+        val e = org.junit.jupiter.api.assertThrows<ValidationFailedException> {
+            validator.validateCreate("Person", mapOf("name" to "x", "birthYear" to wrapsTo1980))
+        }
+
+        assertThat(fieldErrors(e)).containsKey("birthYear")
+        assertThat(validator.validateCreate("Person", mapOf("name" to "x", "birthYear" to 1980))).containsEntry("birthYear", 1980L)
     }
 
     @Suppress("UNCHECKED_CAST")
