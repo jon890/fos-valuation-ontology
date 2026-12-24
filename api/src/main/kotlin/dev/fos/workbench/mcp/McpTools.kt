@@ -152,6 +152,11 @@ class McpTools(
                 "CREATE_CLAIM 은 {predicate, subjectId, objectId, documentIds, description, evidenceText, validFrom, validTo}, " +
                 "ONTOLOGY_CHANGE 는 {baseVersion, yaml, note} 입니다. " +
                 "UPDATE_NODE, ARCHIVE_NODE 의 expectedRevision 에는 get_node 가 준 node.revision 을 넣습니다. 그 사이 항목이 바뀌면 승인이 실패하니 다시 읽고 올립니다. " +
+                "UPDATE_NODE 의 글 속성은 덧붙지 않고 통째로 바뀝니다. 덧붙일 때는 get_node 로 읽은 글 전체에 새 글을 더해 넣습니다(lookup_security 의 reason, assumptions 는 500자에서 잘립니다). " +
+                "STUDY_NOTE 의 note 도 통째로 바뀌고 note 를 빼면 지워집니다. 수준만 바꿀 때도 앞의 메모를 넣고, 덧붙일 때는 새 글을 더해 넣습니다. 앞의 메모는 trace_node 첫 단계의 myKnowledge 에서 읽습니다(보관 항목은 읽을 수 없으니 덮어쓴다고 알립니다). " +
+                "UPDATE_NODE 와 STUDY_NOTE 를 올리기 전에는 list_my_proposals(status PENDING, size 50)를 마지막 쪽까지 봅니다. 같은 항목의 같은 kind 제안이 있으면 승인된 값보다 그 payload 의 값(level, 다른 속성 포함)을 바탕으로 이번에 말한 값을 반영해 한 건으로 올리고 앞 제안은 거절해 달라고 알립니다. kind 가 다른 제안은 그대로 둡니다. " +
+                "UPDATE_NODE, ARCHIVE_NODE, STUDY_NOTE 의 dedupeKey 에는 대상 id 와 함께 revision(있으면)과 내용을 구분하는 말을 넣습니다. " +
+                "결과가 existing 인데 올리려던 내용과 다르면 새로 올라간 것이 아니니 새 키로 다시 올립니다. " +
                 "ARCHIVE_RELATIONSHIP 의 relationshipId 는 get_node 의 relations[].relationshipId 입니다. 주장에 딸린 관계는 보관할 수 없습니다. " +
                 "CREATE_CLAIM 의 documentIds 에는 근거 문서(Document) id 가 하나 이상(20개까지) 있어야 합니다. Claim 은 UPDATE_NODE 로 고치지 않습니다. " +
                 "온톨로지 정의 전체를 보내는 ONTOLOGY_CHANGE 는 propose_ontology_change 가 더 맞습니다. " +
@@ -337,7 +342,7 @@ class McpTools(
                     "urls" to strings("근거 주소(http, https). 10개까지입니다"),
                 ),
             ),
-            "dedupeKey" to string("같은 해석이면 늘 같은 값이 되게 kind 와 대상 id 로 만든 키. 100자까지입니다. 다시 올릴 수 있는 제안에는 붙입니다"),
+            "dedupeKey" to string("같은 해석이면 늘 같은 값이 되게 kind 와 대상 id 로 만든 키. 고치기, 보관, 공부 메모는 revision(있으면)과 내용을 구분하는 말도 넣습니다. 100자까지입니다. 다시 올릴 수 있는 제안에는 붙입니다"),
             required = listOf("kind", "payload", "rationale"),
         )
     }
