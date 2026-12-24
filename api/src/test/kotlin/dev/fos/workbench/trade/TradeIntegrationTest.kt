@@ -7,6 +7,7 @@ import dev.fos.workbench.support.IntegrationTest
 import dev.fos.workbench.support.id
 import dev.fos.workbench.support.raceAll
 import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import java.util.UUID
@@ -217,5 +218,25 @@ class TradeIntegrationTest : IntegrationTest() {
 
         assertThat(tradeCount(ownerId)).isZero()
         assertThat(tradeExists(aliceTrade.id)).isTrue()
+    }
+
+    @Test
+    @DisplayName("같은 체결을 다른 종목 코드로 다시 보내도 저장된 종목 코드의 종목에만 연결한다")
+    fun resentTradeLinksSecurityOfStoredTicker() {
+        val fixtures = Fixtures(loggedIn(ALICE))
+        val ownerId = userId(newUser(Role.VIEWER))
+        val storedTicker = "S${fixtures.suffix}".uppercase()
+        val otherTicker = "O${fixtures.suffix}".uppercase()
+        fixtures.security("다른 종목", otherTicker)
+        assertThat(saveOne(ownerId, item("resent-1", storedTicker)).trade.security).isNull()
+
+        val resent = saveOne(ownerId, item("resent-1", otherTicker))
+        assertThat(resent.status).isEqualTo("existing")
+        assertThat(resent.trade.ticker).isEqualTo(storedTicker)
+        assertThat(resent.trade.security).describedAs("저장된 종목 코드와 다른 종목에 연결하지 않는다").isNull()
+
+        val stored = fixtures.security("저장된 종목", storedTicker)
+        val linked = saveOne(ownerId, item("resent-1", otherTicker))
+        assertThat(linked.trade.security?.id).describedAs("저장된 종목 코드의 종목이 생기면 연결한다").isEqualTo(stored.id)
     }
 }

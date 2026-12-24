@@ -432,7 +432,7 @@ MCP 클라이언트(Claude Code, Codex)가 OAuth 로그인으로 받은 연결�
 - 계좌 번호, 계좌 이름, 잔고는 저장하지 않는다. 요청에 와도 모르는 필드라 `400 VALIDATION_FAILED` 다.
 - 같은 주인 안에서 `(broker, externalId)` 는 하나다. 유일 제약 `trade_owner_external_unique` 가 `(ownerId, broker, externalId)` 에 걸린다. 저장은 주인 사용자 노드에 쓰기 잠금(`_lock`)을 건 뒤 `MERGE` 한다. 같은 체결을 다시 보내거나 동시에 보내도 하나만 남고, 이미 있으면 저장된 값을 고치지 않고 돌려준다.
 - 금액은 Float 로 둔다. 화면과 에이전트가 읽는 기록이고 회계 계산을 하지 않는다.
-- `(:Trade)-[:OF_SECURITY]->(:Knowledge:Security)` 는 체결의 종목이다. 저장할 때 `market` 을 종목 찾기와 같은 규칙으로 워크벤치 시장 목록으로 바꾸고, 그 시장 가운데 `ticker` 가 대소문자를 무시하고 같은 보관되지 않은 Security 를 만든 순서로 하나 찾아 잇는다. 없으면 잇지 않고 저장한다. 같은 체결을 다시 보낼 때 아직 종목이 이어지지 않았으면 그때 다시 찾는다. 나중에 Security 를 만든 경우 다음 저장 요청에서 이어진다.
+- `(:Trade)-[:OF_SECURITY]->(:Knowledge:Security)` 는 체결의 종목이다. 저장할 때 `market` 을 종목 찾기와 같은 규칙으로 워크벤치 시장 목록으로 바꾸고, 그 시장 가운데 `ticker` 가 대소문자를 무시하고 같은 보관되지 않은 Security 를 만든 순서로 하나 찾아 잇는다. 없으면 잇지 않고 저장한다. 같은 체결을 다시 보낼 때 아직 종목이 이어지지 않았으면 저장된 `market` 과 `ticker` 로 다시 찾는다. 나중에 Security 를 만든 경우 다음 저장 요청에서 이어진다.
 - `(:Trade)-[:EXECUTES {createdAt, proposalId}]->(:Knowledge:Decision)` 는 그 체결이 실행한 투자 결정이다. 제안(`LINK_TRADE_DECISION`, 또는 `CREATE_NODE` 의 `tradeIds`)을 승인할 때만 생긴다. 한 체결이 여러 결정에, 한 결정이 여러 체결에 이어질 수 있다. 같은 체결과 결정 사이에는 관계가 하나다(`MERGE`).
 - 체결, `OF_SECURITY`, `EXECUTES` 에는 `id`, `revision`, `archived` 를 두지 않는다. 주변 그래프의 경로 조건(`archived = false`)에 걸려 지나가지 않고, 상세와 근거 따라가기는 양 끝을 `:Knowledge` 로 묶어 이 관계를 타지 않는다. `:Trade` 는 `:Knowledge` 가 아니어서 검색, 개념 지도 개수, 목록에 나오지 않는다.
 - 변경 이력(ChangeEvent)에 남기지 않는다. 이력 화면은 다른 사용자에게도 보이기 때문이다. 이은 Security 나 Decision 의 `revision`, `updatedAt` 도 바꾸지 않는다.

@@ -24,10 +24,10 @@ class TradeService(private val trades: TradeRepository) {
         // 토큰 인증이 지운 사용자를 먼저 막으므로 정상 흐름에서는 나오지 않는다
         if (!trades.lockOwner(ownerId)) throw IllegalStateException("사용자를 찾을 수 없다: $ownerId")
         val saved = inputs.map { input ->
-            val (id, created) = trades.merge(ownerId, input, tokenId, CREATED_VIA_AGENT)
-            // 검사를 통과한 market 이라 목록이 늘 있다
-            trades.linkSecurityIfMissing(ownerId, id, SecurityMarkets.workbenchMarkets(input.market).orEmpty(), input.ticker)
-            id to created
+            val trade = trades.merge(ownerId, input, tokenId, CREATED_VIA_AGENT)
+            // 이미 있는 체결은 보낸 값이 달라도 저장된 값의 종목에 잇는다. 검사를 통과해 저장한 market 이라 목록이 늘 있다
+            trades.linkSecurityIfMissing(ownerId, trade.id, SecurityMarkets.workbenchMarkets(trade.market).orEmpty(), trade.ticker)
+            trade.id to trade.created
         }
         trades.unlockOwner(ownerId)
         val views = trades.views(ownerId, saved.map { it.first }).associateBy { it.id }
