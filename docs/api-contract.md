@@ -733,7 +733,7 @@ OAuth 로그인으로 연결한 앱(Claude Code, Codex 같은 MCP 클라이언�
 | `CREATE_CLAIM` | `{"predicate", "subjectId", "objectId", "documentIds", "description", "evidenceText", "validFrom", "validTo"}` | `POST /api/claims` 와 같이 만든다. `authoringMethod` 는 `AI` 다 |
 | `ONTOLOGY_CHANGE` | `{"baseVersion", "yaml", "note"}` 또는 `{"baseVersion", "definition", "note"}` | `POST /api/ontology/versions` 와 같이 새 버전을 저장한다. 저장하는 정의는 올릴 때 정규화한 `yaml` 이다 |
 
-- `CREATE_NODE`: `type` 과 `properties` 는 `POST /api/nodes` 의 규칙(온톨로지 검증, `managedBy` 가 있는 타입 거절, 같은 시장과 종목 코드의 Security 거절)과 같다. `links` 는 선택이고 10개까지다. 항목은 `{"type", "fromId"}` 나 `{"type", "toId"}` 하나다. `fromId` 를 주면 그 노드에서 새 노드로, `toId` 를 주면 새 노드에서 그 노드로 잇는다. 둘 다 주거나 둘 다 없으면 `400 VALIDATION_FAILED` 다. `tradeIds` 는 선택이고 50개까지이며 `type` 이 `Decision` 일 때만 받는다.
+- `CREATE_NODE`: `type` 과 `properties` 는 `POST /api/nodes` 의 규칙(온톨로지 검증, `managedBy` 가 있는 타입 거절, 같은 시장과 종목 코드의 Security 거절)과 같다. `links` 는 선택이고 10개까지다. 항목은 `{"type", "fromId"}` 나 `{"type", "toId"}` 하나다. `fromId` 를 주면 그 노드에서 새 노드로, `toId` 를 주면 새 노드에서 그 노드로 잇는다. 둘 다 주거나 둘 다 없으면 `400 VALIDATION_FAILED`, 같은 항목이 두 번 있으면 `409 DUPLICATE` 다. `tradeIds` 는 선택이고 50개까지이며 `type` 이 `Decision` 일 때만 받는다.
 - `CREATE_RELATIONSHIP`: 관계 API 의 규칙(온톨로지의 관계 종류와 양 끝 타입, 보관된 끝 거절, 같은 활성 관계 거절)과 같다.
 - `LINK_TRADE_DECISION`: `tradeIds` 는 1개 이상 50개 이하의 내 체결이다. `decisionId` 는 타입이 `Decision` 인 보관되지 않은 노드다. 타입이 다르면 `400 ONTOLOGY_VIOLATION`(`details.rule = "decision-type"`), 보관됐으면 `409 ARCHIVED` 다.
 - `STUDY_NOTE`: `level` 은 `KNOWN`, `UNSURE`, `LEARNING`, `note` 는 1000자까지다. 「내 이해 표시」 와 같다.

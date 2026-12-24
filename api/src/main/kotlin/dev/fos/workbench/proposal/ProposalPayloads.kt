@@ -316,6 +316,8 @@ class ProposalPayloads(
         } catch (e: ValidationFailedException) {
             throw ValidationFailedException(fieldErrorsOf(e).mapKeys { (k, _) -> "$prefix.properties.$k" })
         }
+        // 같은 관계가 둘이면 승인할 때 RelationshipService 가 둘째를 막아 늘 실패한다
+        if (payload.links.distinct().size != payload.links.size) throw DuplicateException("links 에 같은 관계가 두 번 있습니다.")
         payload.links.forEach { link ->
             val rel = ontology.requireRelationshipType(link.type)
             val other = reader.nodeProps(link.fromId ?: link.toId!!)
